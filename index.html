@@ -79,6 +79,17 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--teal)}
 .hide{display:none!important}
 .kbd{font-family:Consolas,monospace;background:var(--slatebg);padding:1px 6px;border-radius:5px}
 .help li{margin:4px 0}
+.steps{display:flex;gap:6px;margin:10px 0 12px}
+.steps button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 6px;font:inherit;font-size:14px;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:6px}
+.steps button .n{width:22px;height:22px;border-radius:50%;background:var(--line);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold}
+.steps button.on{border-color:var(--red);color:var(--red);font-weight:bold}.steps button.on .n{background:var(--red)}
+.steps button.ok .n{background:var(--green)}
+.steps button:disabled{opacity:.5}
+.lbl{font-size:12px;font-weight:bold;letter-spacing:.3px;color:var(--mut);margin:0 0 3px}
+details.how{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0;background:#fff}
+details.how summary{font-weight:bold;cursor:pointer;color:var(--slate)}
+details.how ol{margin:8px 0 2px;padding-left:20px}details.how li{margin:6px 0}
+.demo{padding:1px 5px;border-radius:4px}
 </style>
 </head>
 <body>
@@ -114,7 +125,8 @@ async function decrypt(enc, pass){
   const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass.trim().toLowerCase()), "PBKDF2", false, ["deriveKey"]);
   const key = await crypto.subtle.deriveKey({name:"PBKDF2", salt:b(enc.salt), iterations:enc.iter, hash:"SHA-256"}, km, {name:"AES-GCM", length:256}, false, ["decrypt"]);
-  const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:b(enc.iv)}, key, b(enc.ct));
+  let pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:b(enc.iv)}, key, b(enc.ct));
+  if(enc.gz) pt = await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
   return JSON.parse(new TextDecoder().decode(pt));
 }
 async function fetchEnc(){ const r = await fetch("packets.enc.json", {cache:"no-store"}); if(!r.ok) throw new Error("fetch"); return r.json(); }
@@ -129,7 +141,7 @@ function packetProgress(code){ const p = DATA.packets[code]; const n = p.items.l
 function render(){
   window.scrollTo(0,0);
   document.getElementById("hdrHome").classList.toggle("hide", !(view.name==="item"));
-  ({unlock:vUnlock, home:vHome, item:vItem, export:vExport})[view.name]();
+  ({unlock:vUnlock, consent:vConsent, home:vHome, item:vItem, export:vExport, done:vDone})[view.name]();
 }
 document.getElementById("hdrHome").onclick = () => { view = {name:"home"}; render(); };
 
@@ -143,9 +155,9 @@ function vUnlock(){
     <div class="card"><label for="pw"><b>Workshop password</b> <span class="muted">(on the board)</span></label>
       <input id="pw" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" style="margin-top:8px">
       <div class="row" style="margin-top:12px"><button class="btn" id="go">Start</button>
-      <label class="btn sec" id="fileLab" style="font-weight:normal">Load file…<input id="file" type="file" accept=".json" class="hide"></label></div>
+      <label class="btn sec hide" id="fileLab" style="font-weight:normal">Load workshop file…<input id="file" type="file" accept=".json" class="hide"></label></div>
       <div id="msg"></div></div>
-    <p class="muted">Your work is saved on this device after every tap. You can close the page and come back with the same browser.</p>
+    <p class="muted">Your work is saved on this device after every tap. If you close the page, come back with the <b>same device and browser</b>.</p>
   </div>`));
   const msg = document.getElementById("msg");
   let enc = null;
@@ -153,13 +165,31 @@ function vUnlock(){
     msg.innerHTML = "";
     const pw = document.getElementById("pw").value;
     if(!pw.trim()){ msg.innerHTML = `<div class="err">Please type the password.</div>`; return; }
-    try{ enc = enc || await fetchEnc(); }catch(e){ msg.innerHTML = `<div class="err">Could not load the workshop data. Use “Load file…” with the file from OLAT.</div>`; return; }
-    try{ DATA = await decrypt(enc, pw); S.pass = pw; save(); view = {name:"home"}; render(); }
+    try{ enc = enc || await fetchEnc(); }catch(e){ document.getElementById("fileLab").classList.remove("hide"); msg.innerHTML = `<div class="err">Could not load the workshop data. Check your internet connection and try again, or use “Load workshop file…” with the file from OLAT.</div>`; return; }
+    try{ DATA = await decrypt(enc, pw); S.pass = pw; save(); view = {name: S.consent ? "home" : "consent"}; render(); }
     catch(e){ msg.innerHTML = `<div class="err">Wrong password – check the board.</div>`; }
   };
   document.getElementById("go").onclick = tryOpen;
   document.getElementById("pw").onkeydown = e => { if(e.key==="Enter") tryOpen(); };
   document.getElementById("file").onchange = async e => { try{ enc = JSON.parse(await e.target.files[0].text()); toast("File loaded – now type the password"); }catch(err){ msg.innerHTML = `<div class="err">That is not the workshop file.</div>`; } };
+}
+
+function vConsent(){
+  bar(null);
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  app.append($(`<div>
+    <h1>Before you start</h1>
+    <div class="card">
+      <p style="margin-top:0">In this workshop you translate and evaluate sentences from <b>real university lectures</b>. The page never asks for your name: your results carry only a random ID (<b>${S.annot}</b>), and research data is kept <b>without any link to your name</b>.</p>
+      <p>With your permission, your annotations and English translations may be used in the <b>S2S speech translation research project</b> at Uni Koblenz (for example, to test translation systems and in publications). Whether they are used depends on their quality.</p>
+      <p style="margin-bottom:0">Your choice has <b>no effect</b> on your grade or credit, and you do exactly the same tasks either way. You can change it before you send your results.</p>
+    </div>
+    <div class="row"><button class="btn" id="yes" style="flex:1">Yes, my work may be used for research</button><button class="btn sec" id="no" style="flex:1">No, class work only</button></div>
+  </div>`));
+  const pick = v => { S.consent = v; S.consentAt = now(); save(); view = {name:"home"}; render(); };
+  document.getElementById("yes").onclick = () => pick("yes");
+  document.getElementById("no").onclick = () => pick("no");
 }
 
 function vHome(){
@@ -176,7 +206,7 @@ function vHome(){
     <div class="plist" id="plist"></div>
     <div class="card">
       <div class="check"><input type="checkbox" id="pair" ${S.pair?"checked":""}><label for="pair">We are <b>two people sharing this device</b> (only tick this if your own device does not work).</label></div>
-      <div class="muted">Your anonymous annotator ID: <b>${S.annot}</b></div>
+      <div class="muted">Your anonymous ID: <b>${S.annot}</b> · Research use: <b>${S.consent==="yes"?"yes":"no"}</b> <button class="btn ghost" id="chg" style="min-height:0;padding:0 4px">change</button></div>
     </div>
   </div>`));
   const pl = document.getElementById("plist");
@@ -187,6 +217,7 @@ function vHome(){
     pl.append(el);
   }
   document.getElementById("pair").onchange = e => { S.pair = e.target.checked; save(); };
+  document.getElementById("chg").onclick = () => { view = {name:"consent"}; render(); };
   const open = () => {
     const c = normCode(document.getElementById("code").value);
     if(!DATA.packets[c]){ document.getElementById("cmsg").innerHTML = `<div class="err">Unknown code “${esc(c)}”. Check your slip.</div>`; return; }
@@ -200,6 +231,7 @@ function vHome(){
 }
 
 function openPacket(c){
+  if(S.finished){ S.finished = null; save(); }
   if(!S.order.includes(c)){ S.order.push(c); pstate(c); save(); }
   const p = DATA.packets[c];
   let i = p.items.findIndex(it => !itemDone(c, it)); if(i < 0) i = 0;
@@ -213,28 +245,34 @@ function vItem(){
   const app = document.getElementById("app");
   app.innerHTML = "";
   // header with progress dots
-  const head = $(`<div><div class="row" style="justify-content:space-between"><div><span class="pill" style="background:var(--slatebg);color:var(--slate)">${esc(code)}</span> <span class="muted">${esc(p.title)}</span></div><span class="muted">Sentence ${i+1} of ${p.items.length}</span></div><div class="dots"></div></div>`);
+  const head = $(`<div><div class="row" style="justify-content:space-between"><div><span class="pill" style="background:var(--slatebg);color:var(--slate)">${esc(code)}</span></div><span class="muted">Sentence ${i+1} of ${p.items.length}</span></div><div class="dots"></div></div>`);
   const dots = head.querySelector(".dots");
   p.items.forEach((x, k) => { const d = $(`<div class="dot ${itemDone(code,x)?"done":""} ${k===i?"cur":""}">${k+1}</div>`); d.onclick = () => { const s2 = istate(code, x.uid); view = {name:"item", code, i:k, step:firstStep(x, s2)}; render(); }; dots.append(d); });
   app.append(head);
+  if(it.mode === "tj"){
+    const tdone = !!(st.t && st.t.saved), jdone = !!st.done;
+    const tabs = $(`<div class="steps"><button id="s1" class="${view.step==="t"?"on":""} ${tdone?"ok":""}"><span class="n">${tdone?"✓":"1"}</span>Write English</button><button id="s2" class="${view.step==="j"?"on":""} ${jdone?"ok":""}" ${tdone?"":"disabled"}><span class="n">${jdone?"✓":"2"}</span>Judge A and B</button></div>`);
+    tabs.querySelector("#s1").onclick = () => { view.step = "t"; render(); };
+    tabs.querySelector("#s2").onclick = () => { if(tdone){ view.step = "j"; render(); } };
+    app.append(tabs);
+  }
   if(view.step === "t") stepTranslate(app, code, it, st); else stepJudge(app, code, it, st);
 }
 
-function srcCard(it, showCtx){
+function srcCard(it, label){
   const terms = it.terms.length ? `<div class="terms">${it.terms.map(t => `<span class="term">${esc(t.de)}${t.en?` → <b>${esc(t.en)}</b>`:""}</span>`).join("")}</div>` : "";
-  return `<div class="card" style="background:var(--tint);border-color:var(--tint)">
-    ${showCtx && it.ctx.length ? `<div class="ctx">… ${it.ctx.map(esc).join(" ")}</div>` : ""}
-    <div class="muted" style="font-size:12px;margin-bottom:2px">GERMAN (lecture, ${esc(it.time)})</div>
-    <div class="de">${esc(it.de)}</div>${terms ? `<div class="muted" style="font-size:12px;margin-top:10px">SLIDE TERMS</div>${terms}` : ""}</div>`;
+  return `${it.ctx.length ? `<div class="lbl">WHAT THE LECTURER SAID JUST BEFORE <span style="font-weight:normal">(context only – do not translate)</span></div><div class="ctx">… ${it.ctx.map(esc).join(" ")}</div>` : ""}
+    <div class="card" style="background:var(--tint);border-color:var(--tint);margin-top:6px">
+    <div class="lbl">${label}</div>
+    <div class="de">${esc(it.de)}</div>${terms ? `<div class="lbl" style="margin-top:12px">TERMS FROM THE LECTURE SLIDES <span style="font-weight:normal">(use these English terms)</span></div>${terms}` : ""}</div>`;
 }
 
 function stepTranslate(app, code, it, st){
   if(!st.t){ st.t = {text: it.draft || "", draft: it.draft || null, saved:false}; st.times.t0 = st.times.t0 || now(); save(); }
   const both = it.mode.includes("j");
   app.append($(`<div>
-    <div class="step"><span class="n">1</span><b>Write the English for this sentence</b></div>
-    ${srcCard(it, true)}
-    <label for="ta" class="muted">${it.draft ? "Correct this draft until it is <b>good, complete lecture English</b>. Use the slide terms." : "Write a <b>good, complete English translation</b> of the German sentence. Use the slide terms."}</label>
+    ${srcCard(it, "TRANSLATE THIS SENTENCE")}
+    <label for="ta" class="muted">${it.draft ? "A computer draft is already in the box. <b>Correct it</b> until it is good, complete English that a lecturer could say." : "Write a <b>good, complete English translation</b> of the sentence in the box."}${it.terms.length ? " Use the slide terms shown above." : ""}</label>
     <textarea id="ta" style="margin-top:6px" spellcheck="true" lang="en">${esc(st.t.text)}</textarea>
     <div class="check"><input type="checkbox" id="unc" ${st.unclear?"checked":""}><label for="unc">The <b>German</b> is unclear, incomplete or misspelled</label></div>
     <div id="uncBox" class="${st.unclear?"":"hide"}"><input type="text" id="uncNote" placeholder="Optional: what is wrong with the German?" value="${esc(st.unclearNote||"")}"></div>
@@ -267,13 +305,19 @@ function stepJudge(app, code, it, st){
   if(!st.j){ st.j = {A:{marks:{}, miss:0, cats:{}, fixes:{}, terms:{}, score:null}, B:{marks:{}, miss:0, cats:{}, fixes:{}, terms:{}, score:null}}; st.times.j0 = now(); save(); }
   const showBack = it.mode.includes("t");
   app.append($(`<div>
-    <div class="step"><span class="n">${it.mode.includes("t")?2:1}</span><b>Judge two machine translations</b></div>
-    ${srcCard(it, false)}
-    <div class="legend"><span>Tap a word: <b style="background:var(--goldbg);color:var(--goldtx)">1× minor</b></span><span><b style="background:var(--soft);color:var(--red)">2× major</b></span><span>3× clear</span><span>Something left out? Tap <b style="border:1px dashed #bbb">[MISSING]</b></span></div>
+    ${srcCard(it, "THE GERMAN SENTENCE")}
+    <div class="lbl" style="margin-top:14px">TWO MACHINE TRANSLATIONS OF THIS SENTENCE – JUDGE EACH ONE</div>
+    <details class="how" ${(S.helpSeen||0) < 2 ? "open" : ""}><summary>How to judge (tap to ${(S.helpSeen||0) < 2 ? "hide" : "show"})</summary><ol>
+      <li><b>Tap a wrong word once</b> → <span class="demo" style="background:var(--goldbg);color:var(--goldtx);border-bottom:3px solid var(--gold)">minor error</span> (you notice it, but the meaning still comes across).</li>
+      <li><b>Tap it again</b> → <span class="demo" style="background:var(--soft);color:var(--red);border-bottom:3px solid var(--red);font-weight:bold">major error</span> (a listener would misunderstand or miss something). A box opens for a better version.</li>
+      <li><b>Tap a third time</b> to remove the mark. Several wrong words in a row become one error.</li>
+      <li>Something from the German <b>left out</b>? Tap <span class="demo" style="border:1.5px dashed #bbb;color:#9B938A">[MISSING]</span> at the end.</li>
+      <li><b>Drag the slider</b> to score the whole translation: 0 = nothing of the meaning kept, 100 = perfect. A and B both need a score.</li></ol></details>
   </div>`));
   for(const side of ["A", "B"]) app.append(judgeSide(it, st, side));
   app.append($(`<div class="card muted" style="font-size:14px"><b>Minor</b> = you notice it, but the meaning still comes across. <b>Major</b> = a student would misunderstand or miss something important. Score <b>after</b> marking errors.</div>`));
   const b = bar(`${showBack?`<button class="btn sec" id="bk" style="flex:0 0 auto">← 1</button>`:`<button class="btn ghost" id="skip">Skip</button>`}<button class="btn" id="nx">Save &amp; next →</button>`);
+  S.helpSeen = (S.helpSeen||0) + 1; save();
   if(showBack) b.querySelector("#bk").onclick = () => { view.step = "t"; render(); };
   else b.querySelector("#skip").onclick = () => skipItem(code, it, st);
   b.querySelector("#nx").onclick = () => {
@@ -357,7 +401,7 @@ function buildExport(){
       return o;
     })};
   }
-  return {app: APP, version: VERSION, data_version: DATA.version, annotator: S.annot, pair: S.pair, donate: S.donate, exported: now(), packets};
+  return {app: APP, version: VERSION, data_version: DATA.version, annotator: S.annot, pair: S.pair, consent: S.consent || "none", consent_at: S.consentAt || null, exported: now(), packets};
 }
 function exportName(){ return `S2S_${S.order.join("+")}_${S.annot}.json`.replace(/[^A-Za-z0-9_+.-]/g, ""); }
 
@@ -369,9 +413,9 @@ function vExport(){
     <h1>Send your results</h1>
     <p>You finished <b>${done} of ${total}</b> sentences. Thank you!</p>
     <div class="card">
-      <h2 style="margin-top:0">1 · Research donation (optional)</h2>
-      <div class="check"><input type="checkbox" id="don" ${S.donate?"checked":""}><label for="don">I donate my anonymous annotations and English translations from this workshop to the S2S research project at Uni Koblenz, as described on the information sheet (incl. the CC BY 4.0 licence for my translations).</label></div>
-      <div class="muted">Not ticking this has <b>no effect</b> on your grade or credit. Please still send the file – it then counts only as your class work.</div>
+      <h2 style="margin-top:0">1 · Check your choice</h2>
+      <div>Research use of my anonymous work: <b>${S.consent==="yes"?"Yes":"No, class work only"}</b> <button class="btn ghost" id="chg2" style="min-height:0;padding:0 4px">change</button></div>
+      <div class="muted" style="margin-top:6px">Either way, please send the file – it is also your class work.</div>
     </div>
     <div class="card">
       <h2 style="margin-top:0">2 · Save the file</h2>
@@ -381,34 +425,61 @@ function vExport(){
     </div>
     <div class="card help">
       <h2 style="margin-top:0">3 · Upload it to OLAT</h2>
+      <div class="muted" style="margin-bottom:6px">This happens in <b>OLAT</b>, not on this page.</div>
       <ol><li>Open the OLAT course → <b>“Workshop results”</b>.</li>
       <li>Upload the file. iPhone/iPad: <b>Browse → Downloads</b>. Android: <b>Downloads</b>. Laptop: your Downloads folder.</li>
-      <li>Click <b>“Endgültig abgeben”</b> (submit).</li>
+      <li>In OLAT, press the <b>final submit</b> button (“Abgabe”). Only then can the lecturer see your file.</li>
       <li>Download did not work? Tap <b>Copy results</b>, then in OLAT create a document, paste, and submit.</li></ol>
     </div>
     <button class="btn ghost" id="back">← Back to my packets</button>
   </div>`));
-  document.getElementById("don").onchange = e => { S.donate = e.target.checked; save(); };
+  document.getElementById("chg2").onclick = () => { view = {name:"consent"}; render(); };
   const emsg = document.getElementById("emsg");
   document.getElementById("dl").onclick = () => {
     const blob = new Blob([JSON.stringify(buildExport(), null, 1)], {type:"application/json"});
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = exportName();
     document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-    S.exports++; S.lastExport = now(); save(); emsg.innerHTML = `<span class="ok">✓ File saved. Now upload it to OLAT.</span>`;
+    S.exports++; S.lastExport = now(); S.finished = now(); save();
+    emsg.innerHTML = `<span class="ok">✓ File saved. Now upload it to OLAT (step 3).</span>`; showDone();
   };
   document.getElementById("cp").onclick = async () => {
     const txt = JSON.stringify(buildExport());
-    try{ await navigator.clipboard.writeText(txt); emsg.innerHTML = `<span class="ok">✓ Copied. Paste it into an OLAT document.</span>`; }
+    try{ await navigator.clipboard.writeText(txt); emsg.innerHTML = `<span class="ok">✓ Copied. Paste it into an OLAT document.</span>`; S.finished = now(); save(); showDone(); }
     catch(e){ const ta = $(`<textarea readonly style="min-height:90px;font-size:12px"></textarea>`); ta.value = txt; emsg.innerHTML = `<div class="muted">Select all text below and copy it:</div>`; emsg.append(ta); ta.focus(); ta.select(); }
     S.exports++; save();
   };
   document.getElementById("back").onclick = () => { view = {name:"home"}; render(); };
   bar(null);
+  function showDone(){ const b = bar(`<button class="btn" id="fin">I have uploaded it to OLAT ✓</button>`); b.querySelector("#fin").onclick = () => { view = {name:"done"}; render(); }; }
+  if(S.finished) showDone();
+}
+
+function vDone(){
+  bar(null);
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  let done = 0; for(const c of S.order){ done += packetProgress(c)[0]; }
+  app.append($(`<div style="text-align:center;padding-top:30px">
+    <div style="width:84px;height:84px;border-radius:50%;background:var(--greenbg);color:var(--green);font-size:48px;line-height:84px;margin:0 auto">✓</div>
+    <h1 style="margin-top:16px">All done – thank you!</h1>
+    <p>You worked on <b>${done}</b> sentence${done===1?"":"s"}. You can now <b>close this tab</b>.</p>
+    <p class="muted">A copy stays on this device until the end of the workshop week, in case a file needs to be sent again.</p>
+    <div class="row" style="justify-content:center;margin-top:18px"><button class="btn sec" id="again">Send the file again</button><button class="btn sec" id="more">Continue working</button></div>
+    <div style="margin-top:34px"><button class="btn ghost" id="del">Delete my workshop data from this device</button><div id="delBox"></div></div>
+  </div>`));
+  document.getElementById("again").onclick = () => { view = {name:"export"}; render(); };
+  document.getElementById("more").onclick = () => { S.finished = null; save(); view = {name:"home"}; render(); };
+  document.getElementById("del").onclick = () => {
+    const box = document.getElementById("delBox");
+    box.innerHTML = `<div class="card" style="text-align:left"><b>Only do this after your file is uploaded to OLAT.</b> Your answers on this device will be gone for good.<div class="row" style="margin-top:10px"><button class="btn" id="delYes">Yes, delete</button><button class="btn sec" id="delNo">Cancel</button></div></div>`;
+    document.getElementById("delNo").onclick = () => { box.innerHTML = ""; };
+    document.getElementById("delYes").onclick = () => { try{ localStorage.removeItem(LS); }catch(e){} S = {annot: rid(5), pair:false, pass:null, packets:{}, order:[], donate:false, exports:0}; DATA = null; view = {name:"unlock"}; render(); toast("Deleted from this device"); };
+  };
 }
 
 // ---------- start ----------
 (async () => {
-  if(S.pass){ try{ DATA = await decrypt(await fetchEnc(), S.pass); view = {name:"home"}; }catch(e){ view = {name:"unlock"}; } }
+  if(S.pass){ try{ DATA = await decrypt(await fetchEnc(), S.pass); view = {name: !S.consent ? "consent" : (S.finished ? "done" : "home")}; }catch(e){ view = {name:"unlock"}; } }
   render();
 })();
 window.addEventListener("beforeunload", save);
