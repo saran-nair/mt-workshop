@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Translation Workshop · S2S</title>
+<style>
+:root{--red:#C61A27;--ink:#222;--mut:#6E675E;--line:#E7DED4;--soft:#FBE7E9;--tint:#F7EDE9;
+--gold:#C8911F;--goldbg:#FBF3E2;--goldtx:#8A6210;--teal:#2E7D86;--tealbg:#E8F3F4;--green:#1F7A43;--greenbg:#EAF4EE;--slate:#3F4752;--slatebg:#EEF1F4}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font:16px/1.45 Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header b{font-size:17px}
+header .sp{flex:1}
+header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:7px 11px;font:inherit;font-size:14px}
+main{max-width:760px;margin:0 auto;padding:14px 14px 120px}
+h1{font-size:22px;margin:6px 0 10px;color:var(--red)}
+h2{font-size:18px;margin:18px 0 8px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0;background:#fff}
+.muted{color:var(--mut);font-size:14px}
+.btn{display:inline-block;border:0;border-radius:10px;padding:13px 18px;font:inherit;font-weight:bold;background:var(--red);color:#fff;min-height:48px;cursor:pointer}
+.btn.sec{background:var(--slatebg);color:var(--slate)}
+.btn.ghost{background:none;color:var(--mut);font-weight:normal;text-decoration:underline;padding:10px}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type=text],input[type=password],textarea,select{font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;width:100%;background:#fff;color:var(--ink)}
+textarea{min-height:120px;resize:vertical;line-height:1.5}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--teal)}
+.err{color:var(--red);font-weight:bold;margin-top:8px}
+.ok{color:var(--green);font-weight:bold}
+.pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:bold}
+.step{display:flex;gap:8px;align-items:center;margin:4px 0 10px}
+.step .n{width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;flex:none}
+.ctx{color:#9B938A;font-size:14px;margin-bottom:6px}
+.de{font-size:18px;font-weight:bold;line-height:1.5}
+.terms{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.term{background:var(--tealbg);color:var(--teal);border-radius:8px;padding:4px 9px;font-size:14px}
+.dots{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 2px}
+.dot{width:26px;height:26px;border-radius:7px;border:1.5px solid var(--line);font-size:12px;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--mut);cursor:pointer}
+.dot.done{background:var(--greenbg);border-color:var(--green);color:var(--green)}
+.dot.cur{border-color:var(--red);color:var(--red);font-weight:bold}
+.tr{font-size:18px;line-height:2.1;user-select:none;-webkit-user-select:none}
+.w{display:inline;padding:3px 2px;border-radius:5px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.w.m1{background:var(--goldbg);border-bottom:3px solid var(--gold);color:var(--goldtx)}
+.w.m2{background:var(--soft);border-bottom:3px solid var(--red);color:var(--red);font-weight:bold}
+.w.miss{border:1.5px dashed #bbb;color:#9B938A;font-size:13px;padding:2px 6px;margin-left:4px}
+.w.miss.m1,.w.miss.m2{border-style:solid}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:4px 0 8px}
+.legend span b{padding:1px 6px;border-radius:4px}
+.trhead{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.trhead .lab{width:34px;height:34px;border-radius:9px;background:var(--slate);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px}
+.span{border-left:4px solid var(--gold);background:var(--goldbg);border-radius:8px;padding:8px 10px;margin:8px 0}
+.span.maj{border-left-color:var(--red);background:var(--soft)}
+.span .t{font-weight:bold}
+.span select,.span input{margin-top:6px;font-size:15px;padding:8px 10px}
+.tq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+.tq .nm{min-width:120px;font-weight:bold;color:var(--teal)}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:#fff;font:inherit;font-size:14px;padding:8px 10px;min-height:40px;color:var(--ink)}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button.on{background:var(--teal);color:#fff;font-weight:bold}
+.score{margin-top:12px}
+.score input[type=range]{width:100%;height:36px;accent-color:var(--red)}
+.score.unset input[type=range]{accent-color:#bbb}
+.anch{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.sval{font-size:22px;font-weight:bold;color:var(--red);min-width:60px;text-align:right}
+.warn{background:var(--goldbg);color:var(--goldtx);border-radius:8px;padding:8px 10px;margin-top:8px;font-size:14px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:6}
+.bar .in{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.bar .in .btn{flex:1}
+.check{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+.check input{width:24px;height:24px;flex:none;margin-top:1px;accent-color:var(--red)}
+.plist .p{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.plist .p .c{font-weight:bold;font-size:18px;min-width:70px}
+.plist .p .sp{flex:1}
+.big{font-size:30px;font-weight:bold;letter-spacing:2px;color:var(--slate)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .25s;z-index:9;pointer-events:none}
+.toast.show{opacity:.92}
+.hide{display:none!important}
+.kbd{font-family:Consolas,monospace;background:var(--slatebg);padding:1px 6px;border-radius:5px}
+.help li{margin:4px 0}
+</style>
+</head>
+<body>
+<header><b>Translation Workshop</b><span class="sp"></span><button id="hdrHome" class="hide">Packets</button></header>
+<main id="app"></main>
+<div id="bar" class="bar hide"><div class="in" id="barIn"></div></div>
+<div id="toast" class="toast"></div>
+
+<script>
+"use strict";
+const APP = "s2s-ws8", VERSION = "s8-1", LS = "s2s-ws8-state";
+const CATS = ["Accuracy", "Fluency", "Terminology", "Style"];
+const TERMV = [["ok","✓ right"],["var","≈ okay"],["wrong","✗ wrong"],["miss","— missing"]];
+let DATA = null, S = null, view = {name: "unlock"};
+
+// ---------- storage (autosave on every change) ----------
+function load(){ try{ return JSON.parse(localStorage.getItem(LS)) || null; }catch(e){ return null; } }
+function save(){ try{ S.saved = new Date().toISOString(); localStorage.setItem(LS, JSON.stringify(S)); }catch(e){ toast("Could not autosave – export soon!"); } }
+function rid(n){ const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s=""; const r=crypto.getRandomValues(new Uint8Array(n)); for(const x of r) s+=a[x%a.length]; return s; }
+S = load() || {annot: rid(5), pair: false, pass: null, packets: {}, order: [], donate: false, exports: 0};
+save();
+
+// ---------- helpers ----------
+const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstElementChild; };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const now = () => new Date().toISOString();
+function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove("show"),1800); }
+function bar(html){ const b=document.getElementById("bar"), i=document.getElementById("barIn"); if(!html){ b.classList.add("hide"); i.innerHTML=""; return; } i.innerHTML=html; b.classList.remove("hide"); return i; }
+function normCode(c){ c=(c||"").toUpperCase().replace(/\s+/g,"").replace(/^H7R(\d)/,"H7R-$1").replace(/^H([47])(\d)/,"H$1-$2"); const m=c.match(/^(H7R|H7|H4)-?(\d{1,2})$/); return m ? m[1]+"-"+m[2].padStart(2,"0") : c; }
+
+// ---------- decryption ----------
+async function decrypt(enc, pass){
+  const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass.trim().toLowerCase()), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({name:"PBKDF2", salt:b(enc.salt), iterations:enc.iter, hash:"SHA-256"}, km, {name:"AES-GCM", length:256}, false, ["decrypt"]);
+  const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:b(enc.iv)}, key, b(enc.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function fetchEnc(){ const r = await fetch("packets.enc.json", {cache:"no-store"}); if(!r.ok) throw new Error("fetch"); return r.json(); }
+
+// ---------- per-item state ----------
+function pstate(code){ return S.packets[code] || (S.packets[code] = {opened: now(), items: {}}); }
+function istate(code, uid){ const p = pstate(code); return p.items[uid] || (p.items[uid] = {t:null, j:null, unclear:false, done:false, skipped:false, times:{}}); }
+function itemDone(code, it){ const s = S.packets[code]?.items[it.uid]; return !!(s && (s.done || s.skipped)); }
+function packetProgress(code){ const p = DATA.packets[code]; const n = p.items.length; const d = p.items.filter(it => itemDone(code, it)).length; return [d, n]; }
+
+// ---------- views ----------
+function render(){
+  window.scrollTo(0,0);
+  document.getElementById("hdrHome").classList.toggle("hide", !(view.name==="item"));
+  ({unlock:vUnlock, home:vHome, item:vItem, export:vExport})[view.name]();
+}
+document.getElementById("hdrHome").onclick = () => { view = {name:"home"}; render(); };
+
+function vUnlock(){
+  bar(null);
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  app.append($(`<div>
+    <h1>Welcome</h1>
+    <p>Today you help evaluate machine translation of real university lectures (German → English) for an ongoing research project at Uni Koblenz.</p>
+    <div class="card"><label for="pw"><b>Workshop password</b> <span class="muted">(on the board)</span></label>
+      <input id="pw" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" style="margin-top:8px">
+      <div class="row" style="margin-top:12px"><button class="btn" id="go">Start</button>
+      <label class="btn sec" id="fileLab" style="font-weight:normal">Load file…<input id="file" type="file" accept=".json" class="hide"></label></div>
+      <div id="msg"></div></div>
+    <p class="muted">Your work is saved on this device after every tap. You can close the page and come back with the same browser.</p>
+  </div>`));
+  const msg = document.getElementById("msg");
+  let enc = null;
+  const tryOpen = async () => {
+    msg.innerHTML = "";
+    const pw = document.getElementById("pw").value;
+    if(!pw.trim()){ msg.innerHTML = `<div class="err">Please type the password.</div>`; return; }
+    try{ enc = enc || await fetchEnc(); }catch(e){ msg.innerHTML = `<div class="err">Could not load the workshop data. Use “Load file…” with the file from OLAT.</div>`; return; }
+    try{ DATA = await decrypt(enc, pw); S.pass = pw; save(); view = {name:"home"}; render(); }
+    catch(e){ msg.innerHTML = `<div class="err">Wrong password – check the board.</div>`; }
+  };
+  document.getElementById("go").onclick = tryOpen;
+  document.getElementById("pw").onkeydown = e => { if(e.key==="Enter") tryOpen(); };
+  document.getElementById("file").onchange = async e => { try{ enc = JSON.parse(await e.target.files[0].text()); toast("File loaded – now type the password"); }catch(err){ msg.innerHTML = `<div class="err">That is not the workshop file.</div>`; } };
+}
+
+function vHome(){
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  const opened = S.order.filter(c => DATA.packets[c]);
+  app.append($(`<div>
+    <h1>Your packets</h1>
+    <div class="card">
+      <label for="code"><b>Packet code</b> <span class="muted">(from your paper slip, e.g. H7-03; everyone starts with CAL)</span></label>
+      <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CAL"><button class="btn" id="open">Open</button></div>
+      <div id="cmsg"></div>
+    </div>
+    <div class="plist" id="plist"></div>
+    <div class="card">
+      <div class="check"><input type="checkbox" id="pair" ${S.pair?"checked":""}><label for="pair">We are <b>two people sharing this device</b> (only tick this if your own device does not work).</label></div>
+      <div class="muted">Your anonymous annotator ID: <b>${S.annot}</b></div>
+    </div>
+  </div>`));
+  const pl = document.getElementById("plist");
+  for(const c of opened){
+    const [d, n] = packetProgress(c), p = DATA.packets[c];
+    const el = $(`<div class="p"><span class="c">${esc(c)}</span><span class="sp"><div>${esc(p.title)}</div><div class="muted">${d} of ${n} done</div></span><button class="btn ${d===n?"sec":""}">${d===n?"Review":"Continue"}</button></div>`);
+    el.querySelector("button").onclick = () => openPacket(c);
+    pl.append(el);
+  }
+  document.getElementById("pair").onchange = e => { S.pair = e.target.checked; save(); };
+  const open = () => {
+    const c = normCode(document.getElementById("code").value);
+    if(!DATA.packets[c]){ document.getElementById("cmsg").innerHTML = `<div class="err">Unknown code “${esc(c)}”. Check your slip.</div>`; return; }
+    openPacket(c);
+  };
+  document.getElementById("open").onclick = open;
+  document.getElementById("code").onkeydown = e => { if(e.key==="Enter") open(); };
+  const anyWork = opened.length > 0;
+  const b = bar(anyWork ? `<button class="btn" id="exp">Finish &amp; send my results</button>` : null);
+  if(b) b.querySelector("#exp").onclick = () => { view = {name:"export"}; render(); };
+}
+
+function openPacket(c){
+  if(!S.order.includes(c)){ S.order.push(c); pstate(c); save(); }
+  const p = DATA.packets[c];
+  let i = p.items.findIndex(it => !itemDone(c, it)); if(i < 0) i = 0;
+  const it = p.items[i], st = istate(c, it.uid);
+  view = {name:"item", code:c, i, step: firstStep(it, st)}; render();
+}
+function firstStep(it, st){ return (it.mode.includes("t") && !(st.t && st.t.saved)) ? "t" : (it.mode.includes("j") ? "j" : "t"); }
+
+function vItem(){
+  const {code, i} = view, p = DATA.packets[code], it = p.items[i], st = istate(code, it.uid);
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  // header with progress dots
+  const head = $(`<div><div class="row" style="justify-content:space-between"><div><span class="pill" style="background:var(--slatebg);color:var(--slate)">${esc(code)}</span> <span class="muted">${esc(p.title)}</span></div><span class="muted">Sentence ${i+1} of ${p.items.length}</span></div><div class="dots"></div></div>`);
+  const dots = head.querySelector(".dots");
+  p.items.forEach((x, k) => { const d = $(`<div class="dot ${itemDone(code,x)?"done":""} ${k===i?"cur":""}">${k+1}</div>`); d.onclick = () => { const s2 = istate(code, x.uid); view = {name:"item", code, i:k, step:firstStep(x, s2)}; render(); }; dots.append(d); });
+  app.append(head);
+  if(view.step === "t") stepTranslate(app, code, it, st); else stepJudge(app, code, it, st);
+}
+
+function srcCard(it, showCtx){
+  const terms = it.terms.length ? `<div class="terms">${it.terms.map(t => `<span class="term">${esc(t.de)}${t.en?` → <b>${esc(t.en)}</b>`:""}</span>`).join("")}</div>` : "";
+  return `<div class="card" style="background:var(--tint);border-color:var(--tint)">
+    ${showCtx && it.ctx.length ? `<div class="ctx">… ${it.ctx.map(esc).join(" ")}</div>` : ""}
+    <div class="muted" style="font-size:12px;margin-bottom:2px">GERMAN (lecture, ${esc(it.time)})</div>
+    <div class="de">${esc(it.de)}</div>${terms ? `<div class="muted" style="font-size:12px;margin-top:10px">SLIDE TERMS</div>${terms}` : ""}</div>`;
+}
+
+function stepTranslate(app, code, it, st){
+  if(!st.t){ st.t = {text: it.draft || "", draft: it.draft || null, saved:false}; st.times.t0 = st.times.t0 || now(); save(); }
+  const both = it.mode.includes("j");
+  app.append($(`<div>
+    <div class="step"><span class="n">1</span><b>Write the English for this sentence</b></div>
+    ${srcCard(it, true)}
+    <label for="ta" class="muted">${it.draft ? "Correct this draft until it is <b>good, complete lecture English</b>. Use the slide terms." : "Write a <b>good, complete English translation</b> of the German sentence. Use the slide terms."}</label>
+    <textarea id="ta" style="margin-top:6px" spellcheck="true" lang="en">${esc(st.t.text)}</textarea>
+    <div class="check"><input type="checkbox" id="unc" ${st.unclear?"checked":""}><label for="unc">The <b>German</b> is unclear, incomplete or misspelled</label></div>
+    <div id="uncBox" class="${st.unclear?"":"hide"}"><input type="text" id="uncNote" placeholder="Optional: what is wrong with the German?" value="${esc(st.unclearNote||"")}"></div>
+    <div id="tmsg"></div>
+  </div>`));
+  const ta = document.getElementById("ta");
+  ta.oninput = () => { st.t.text = ta.value; st.t.edited = (ta.value.trim() !== (st.t.draft||"").trim()); save(); };
+  document.getElementById("unc").onchange = e => { st.unclear = e.target.checked; document.getElementById("uncBox").classList.toggle("hide", !st.unclear); save(); };
+  document.getElementById("uncNote").oninput = e => { st.unclearNote = e.target.value; save(); };
+  const b = bar(`<button class="btn ghost" id="skip">Skip</button><button class="btn" id="nx">${both ? "Next: judge 2 translations →" : "Save &amp; next →"}</button>`);
+  b.querySelector("#nx").onclick = () => {
+    if(ta.value.trim().split(/\s+/).length < 2){ document.getElementById("tmsg").innerHTML = `<div class="err">Please write the English sentence first.</div>`; return; }
+    st.t.saved = true; st.times.t1 = now();
+    if(both){ view.step = "j"; save(); render(); } else { st.done = true; save(); next(); }
+  };
+  b.querySelector("#skip").onclick = () => skipItem(code, it, st);
+}
+
+function spansOf(marks, n){
+  const out = []; let cur = null;
+  for(let k = 0; k <= n; k++){ const v = marks[k] || 0;
+    if(k < n && v && cur && cur.sev === v && cur.end === k-1){ cur.end = k; continue; }
+    if(cur){ out.push(cur); cur = null; }
+    if(k < n && v) cur = {start:k, end:k, sev:v};
+  }
+  return out;
+}
+
+function stepJudge(app, code, it, st){
+  if(!st.j){ st.j = {A:{marks:{}, miss:0, cats:{}, fixes:{}, terms:{}, score:null}, B:{marks:{}, miss:0, cats:{}, fixes:{}, terms:{}, score:null}}; st.times.j0 = now(); save(); }
+  const showBack = it.mode.includes("t");
+  app.append($(`<div>
+    <div class="step"><span class="n">${it.mode.includes("t")?2:1}</span><b>Judge two machine translations</b></div>
+    ${srcCard(it, false)}
+    <div class="legend"><span>Tap a word: <b style="background:var(--goldbg);color:var(--goldtx)">1× minor</b></span><span><b style="background:var(--soft);color:var(--red)">2× major</b></span><span>3× clear</span><span>Something left out? Tap <b style="border:1px dashed #bbb">[MISSING]</b></span></div>
+  </div>`));
+  for(const side of ["A", "B"]) app.append(judgeSide(it, st, side));
+  app.append($(`<div class="card muted" style="font-size:14px"><b>Minor</b> = you notice it, but the meaning still comes across. <b>Major</b> = a student would misunderstand or miss something important. Score <b>after</b> marking errors.</div>`));
+  const b = bar(`${showBack?`<button class="btn sec" id="bk" style="flex:0 0 auto">← 1</button>`:`<button class="btn ghost" id="skip">Skip</button>`}<button class="btn" id="nx">Save &amp; next →</button>`);
+  if(showBack) b.querySelector("#bk").onclick = () => { view.step = "t"; render(); };
+  else b.querySelector("#skip").onclick = () => skipItem(code, it, st);
+  b.querySelector("#nx").onclick = () => {
+    const miss = ["A","B"].filter(s => st.j[s].score === null);
+    if(miss.length){ toast(`Please give a score to ${miss.join(" and ")}`); document.getElementById("score"+miss[0]).scrollIntoView({behavior:"smooth", block:"center"}); return; }
+    st.done = true; st.times.j1 = now(); save(); next();
+  };
+}
+
+function judgeSide(it, st, side){
+  const J = st.j[side], words = it[side].split(/\s+/).filter(Boolean), n = words.length;
+  const box = $(`<div class="card" id="side${side}"><div class="trhead"><span class="lab">${side}</span><b>Translation ${side}</b></div><div class="tr"></div><div class="spans"></div><div class="tterms"></div>
+    <div class="score ${J.score===null?"unset":""}" id="score${side}"><div class="row" style="flex-wrap:nowrap"><b style="flex:1">Score: how much meaning is kept, how good is the English?</b><span class="sval">${J.score===null?"–":J.score}</span></div>
+    <input type="range" min="0" max="100" step="1" value="${J.score===null?50:J.score}"><div class="anch"><span>0 nothing</span><span>33 some</span><span>66 most</span><span>100 perfect</span></div><div class="w100"></div></div></div>`);
+  const tr = box.querySelector(".tr");
+  const draw = () => {
+    tr.innerHTML = "";
+    words.forEach((w, k) => { const s = $(`<span class="w ${J.marks[k]?"m"+J.marks[k]:""}">${esc(w)}</span>`); s.onclick = () => { J.marks[k] = ((J.marks[k]||0)+1)%3; if(!J.marks[k]) delete J.marks[k]; save(); draw(); }; tr.append(s, document.createTextNode(" ")); });
+    const m = $(`<span class="w miss ${J.miss?"m"+J.miss:""}">[MISSING]</span>`); m.onclick = () => { J.miss = ((J.miss||0)+1)%3; save(); draw(); }; tr.append(m);
+    drawSpans(); drawWarn();
+  };
+  const sp = box.querySelector(".spans");
+  const drawSpans = () => {
+    sp.innerHTML = "";
+    const spans = spansOf(J.marks, n);
+    if(J.miss) spans.push({start:n, end:n, sev:J.miss, missing:true});
+    for(const s of spans){
+      const key = s.start+"-"+s.end, txt = s.missing ? "[MISSING] – something from the German is left out" : words.slice(s.start, s.end+1).join(" ");
+      const el = $(`<div class="span ${s.sev===2?"maj":""}"><div><span class="t">${esc(txt)}</span> · <span class="muted">${s.sev===2?"major":"minor"}</span></div>
+        <select><option value="">Error type (optional)…</option>${CATS.map(c => `<option ${J.cats[key]===c?"selected":""}>${c}</option>`).join("")}</select>
+        ${s.sev===2 ? `<input type="text" placeholder="${s.missing?"Which German words are missing? (optional)":"Better English (optional)"}" value="${esc(J.fixes[key]||"")}">` : ""}</div>`);
+      el.querySelector("select").onchange = e => { J.cats[key] = e.target.value; save(); };
+      const inp = el.querySelector("input"); if(inp) inp.oninput = e => { J.fixes[key] = e.target.value; save(); };
+      sp.append(el);
+    }
+  };
+  const tt = box.querySelector(".tterms");
+  if(it.terms.length){
+    tt.append($(`<div class="muted" style="font-size:12px;margin-top:10px">SLIDE TERMS IN TRANSLATION ${side}</div>`));
+    for(const t of it.terms){
+      const row = $(`<div class="tq"><span class="nm">${esc(t.de)}${t.en?` <span class="muted" style="font-weight:normal">(${esc(t.en)})</span>`:""}</span><span class="seg">${TERMV.map(([v,l]) => `<button data-v="${v}" class="${J.terms[t.de]===v?"on":""}">${l}</button>`).join("")}</span></div>`);
+      row.querySelectorAll("button").forEach(bt => bt.onclick = () => { J.terms[t.de] = (J.terms[t.de]===bt.dataset.v) ? undefined : bt.dataset.v; save(); row.querySelectorAll("button").forEach(x => x.classList.toggle("on", J.terms[t.de]===x.dataset.v)); });
+      tt.append(row);
+    }
+  }
+  const sc = box.querySelector(".score"), rng = sc.querySelector("input"), sv = sc.querySelector(".sval");
+  const setScore = v => { J.score = +v; sv.textContent = v; sc.classList.remove("unset"); save(); drawWarn(); };
+  rng.oninput = e => setScore(e.target.value);
+  rng.onchange = e => setScore(e.target.value);
+  const drawWarn = () => { const has = Object.keys(J.marks).length || J.miss; sc.querySelector(".w100").innerHTML = (J.score===100 && has) ? `<div class="warn">You marked errors but gave 100. Is that right?</div>` : ""; };
+  draw();
+  return box;
+}
+
+function skipItem(code, it, st){ st.skipped = true; st.times.skip = now(); save(); next(); }
+function next(){
+  const p = DATA.packets[view.code];
+  let k = p.items.findIndex((it, idx) => idx > view.i && !itemDone(view.code, it));
+  if(k < 0) k = p.items.findIndex(it => !itemDone(view.code, it));
+  if(k < 0){ toast("Packet finished – thank you!"); view = {name:"home"}; render(); return; }
+  const it = p.items[k]; view = {name:"item", code:view.code, i:k, step:firstStep(it, istate(view.code, it.uid))}; render();
+}
+
+// ---------- export ----------
+function buildExport(){
+  const packets = {};
+  for(const code of S.order){
+    const p = DATA.packets[code]; if(!p) continue;
+    packets[code] = {opened: S.packets[code].opened, items: p.items.map(it => {
+      const s = S.packets[code].items[it.uid]; if(!s) return {uid: it.uid, status: "not started"};
+      const o = {uid: it.uid, lecture: it.lecture, check: !!it.check, mode: it.mode, status: s.done ? "done" : (s.skipped ? "skipped" : "started"), unclear_german: !!s.unclear, unclear_note: s.unclearNote || "", times: s.times};
+      if(s.t) o.reference = {text: s.t.text, started_from_draft: !!s.t.draft, edited: !!s.t.edited};
+      if(s.j){
+        o.key = it.key; o.judge = {};
+        for(const side of ["A","B"]){ const J = s.j[side], words = it[side].split(/\s+/).filter(Boolean);
+          const spans = spansOf(J.marks, words.length).map(x => ({text: words.slice(x.start, x.end+1).join(" "), start:x.start, end:x.end, severity: x.sev===2?"major":"minor", type: J.cats[x.start+"-"+x.end]||"", fix: J.fixes[x.start+"-"+x.end]||""}));
+          if(J.miss) spans.push({text:"[MISSING]", start:words.length, end:words.length, severity: J.miss===2?"major":"minor", type: J.cats[words.length+"-"+words.length]||"", fix: J.fixes[words.length+"-"+words.length]||""});
+          o.judge[side] = {system: it.key[side], spans, terms: J.terms, score: J.score};
+        }
+      }
+      return o;
+    })};
+  }
+  return {app: APP, version: VERSION, data_version: DATA.version, annotator: S.annot, pair: S.pair, donate: S.donate, exported: now(), packets};
+}
+function exportName(){ return `S2S_${S.order.join("+")}_${S.annot}.json`.replace(/[^A-Za-z0-9_+.-]/g, ""); }
+
+function vExport(){
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  let done = 0, total = 0; for(const c of S.order){ const [d, n] = packetProgress(c); done += d; total += n; }
+  app.append($(`<div>
+    <h1>Send your results</h1>
+    <p>You finished <b>${done} of ${total}</b> sentences. Thank you!</p>
+    <div class="card">
+      <h2 style="margin-top:0">1 · Research donation (optional)</h2>
+      <div class="check"><input type="checkbox" id="don" ${S.donate?"checked":""}><label for="don">I donate my anonymous annotations and English translations from this workshop to the S2S research project at Uni Koblenz, as described on the information sheet (incl. the CC BY 4.0 licence for my translations).</label></div>
+      <div class="muted">Not ticking this has <b>no effect</b> on your grade or credit. Please still send the file – it then counts only as your class work.</div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">2 · Save the file</h2>
+      <div class="row"><button class="btn" id="dl">Download file</button><button class="btn sec" id="cp">Copy results</button></div>
+      <div id="emsg" style="margin-top:8px"></div>
+      <div class="muted" style="margin-top:8px">File name: <span class="kbd">${esc(exportName())}</span></div>
+    </div>
+    <div class="card help">
+      <h2 style="margin-top:0">3 · Upload it to OLAT</h2>
+      <ol><li>Open the OLAT course → <b>“Workshop results”</b>.</li>
+      <li>Upload the file. iPhone/iPad: <b>Browse → Downloads</b>. Android: <b>Downloads</b>. Laptop: your Downloads folder.</li>
+      <li>Click <b>“Endgültig abgeben”</b> (submit).</li>
+      <li>Download did not work? Tap <b>Copy results</b>, then in OLAT create a document, paste, and submit.</li></ol>
+    </div>
+    <button class="btn ghost" id="back">← Back to my packets</button>
+  </div>`));
+  document.getElementById("don").onchange = e => { S.donate = e.target.checked; save(); };
+  const emsg = document.getElementById("emsg");
+  document.getElementById("dl").onclick = () => {
+    const blob = new Blob([JSON.stringify(buildExport(), null, 1)], {type:"application/json"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = exportName();
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    S.exports++; S.lastExport = now(); save(); emsg.innerHTML = `<span class="ok">✓ File saved. Now upload it to OLAT.</span>`;
+  };
+  document.getElementById("cp").onclick = async () => {
+    const txt = JSON.stringify(buildExport());
+    try{ await navigator.clipboard.writeText(txt); emsg.innerHTML = `<span class="ok">✓ Copied. Paste it into an OLAT document.</span>`; }
+    catch(e){ const ta = $(`<textarea readonly style="min-height:90px;font-size:12px"></textarea>`); ta.value = txt; emsg.innerHTML = `<div class="muted">Select all text below and copy it:</div>`; emsg.append(ta); ta.focus(); ta.select(); }
+    S.exports++; save();
+  };
+  document.getElementById("back").onclick = () => { view = {name:"home"}; render(); };
+  bar(null);
+}
+
+// ---------- start ----------
+(async () => {
+  if(S.pass){ try{ DATA = await decrypt(await fetchEnc(), S.pass); view = {name:"home"}; }catch(e){ view = {name:"unlock"}; } }
+  render();
+})();
+window.addEventListener("beforeunload", save);
+</script>
+</body>
+</html>
