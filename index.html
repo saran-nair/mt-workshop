@@ -118,7 +118,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&l
 const now = () => new Date().toISOString();
 function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove("show"),1800); }
 function bar(html){ const b=document.getElementById("bar"), i=document.getElementById("barIn"); if(!html){ b.classList.add("hide"); i.innerHTML=""; return; } i.innerHTML=html; b.classList.remove("hide"); return i; }
-function normCode(c){ c=(c||"").toUpperCase().replace(/\s+/g,"").replace(/^H7R(\d)/,"H7R-$1").replace(/^H([47])(\d)/,"H$1-$2"); const m=c.match(/^(H7R|H7|H4)-?(\d{1,2})$/); return m ? m[1]+"-"+m[2].padStart(2,"0") : c; }
+function normCode(c){ c=(c||"").toUpperCase().replace(/[\s_–—]+/g,"").replace(/[–—]/g,"-"); const m=c.match(/^(H7R|H\d)-?(\d{1,2})$/); return m ? m[1]+"-"+m[2].padStart(2,"0") : c; }
 
 // ---------- decryption ----------
 async function decrypt(enc, pass){
