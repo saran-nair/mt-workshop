@@ -141,7 +141,7 @@ function packetProgress(code){ const p = DATA.packets[code]; const n = p.items.l
 function render(){
   window.scrollTo(0,0);
   document.getElementById("hdrHome").classList.toggle("hide", !(view.name==="item"));
-  ({unlock:vUnlock, consent:vConsent, home:vHome, item:vItem, export:vExport, done:vDone})[view.name]();
+  ({unlock:vUnlock, consent:vConsent, home:vHome, item:vItem, export:vExport, done:vDone, pdone:vPacketDone})[view.name]();
 }
 document.getElementById("hdrHome").onclick = () => { view = {name:"home"}; render(); };
 
@@ -150,8 +150,9 @@ function vUnlock(){
   const app = document.getElementById("app");
   app.innerHTML = "";
   app.append($(`<div>
-    <h1>Welcome</h1>
-    <p>Today you help evaluate machine translation of real university lectures (German → English) for an ongoing research project at Uni Koblenz.</p>
+    <h1>Welcome to the Translation Workshop</h1>
+    <p>What makes a translation good – and how do professionals actually check it? Today you find out by doing it yourself.</p>
+    <p>You work with <b>real German university lectures</b> and their <b>machine translations into English</b>: first you write your own English version of a sentence, then you judge two machine translations word by word, the way professional evaluators do. It is the hands-on part of our seminar on evaluating machine translation – and practice for a skill you need as a future English teacher: spotting what goes wrong in a translation and explaining why.</p>
     <div class="card"><label for="pw"><b>Workshop password</b> <span class="muted">(on the board)</span></label>
       <input id="pw" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" style="margin-top:8px">
       <div class="row" style="margin-top:12px"><button class="btn" id="go">Start</button>
@@ -197,10 +198,13 @@ function vHome(){
   app.innerHTML = "";
   const opened = S.order.filter(c => DATA.packets[c]);
   app.append($(`<div>
-    <h1>Your packets</h1>
+    <h1>Your work</h1>
+    <div class="card" id="prac">
+      <div class="row" style="flex-wrap:nowrap"><span class="step" style="margin:0"><span class="n">1</span></span><div style="flex:1"><b>Practice sentence</b><div class="muted">We do this one together in class.</div></div><button class="btn" id="pr">${pracDone() ? "✓ Done" : "Start"}</button></div>
+    </div>
     <div class="card">
-      <label for="code"><b>Packet code</b> <span class="muted">(from your paper slip, e.g. H7-03; everyone starts with CAL)</span></label>
-      <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CAL"><button class="btn" id="open">Open</button></div>
+      <div class="row" style="flex-wrap:nowrap;margin-bottom:8px"><span class="step" style="margin:0"><span class="n">2</span></span><label for="code" style="flex:1"><b>Your packet code</b><div class="muted">Printed on your paper slip, e.g. <b>H7-03</b></div></label></div>
+      <div class="row" style="flex-wrap:nowrap"><input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. H7-03"><button class="btn" id="open">Open</button></div>
       <div id="cmsg"></div>
     </div>
     <div class="plist" id="plist"></div>
@@ -210,7 +214,9 @@ function vHome(){
     </div>
   </div>`));
   const pl = document.getElementById("plist");
-  for(const c of opened){
+  document.getElementById("pr").onclick = () => openPacket("CAL");
+  if(pracDone()) document.getElementById("pr").classList.add("sec");
+  for(const c of opened.filter(c => c !== "CAL")){
     const [d, n] = packetProgress(c), p = DATA.packets[c];
     const el = $(`<div class="p"><span class="c">${esc(c)}</span><span class="sp"><div>${esc(p.title)}</div><div class="muted">${d} of ${n} done</div></span><button class="btn ${d===n?"sec":""}">${d===n?"Review":"Continue"}</button></div>`);
     el.querySelector("button").onclick = () => openPacket(c);
@@ -220,7 +226,8 @@ function vHome(){
   document.getElementById("chg").onclick = () => { view = {name:"consent"}; render(); };
   const open = () => {
     const c = normCode(document.getElementById("code").value);
-    if(!DATA.packets[c]){ document.getElementById("cmsg").innerHTML = `<div class="err">Unknown code “${esc(c)}”. Check your slip.</div>`; return; }
+    if(!c){ document.getElementById("cmsg").innerHTML = `<div class="err">Type the code from your paper slip.</div>`; return; }
+    if(!DATA.packets[c]){ document.getElementById("cmsg").innerHTML = `<div class="err">Unknown code “${esc(c)}”. Check your slip – it looks like H7-03.</div>`; return; }
     openPacket(c);
   };
   document.getElementById("open").onclick = open;
@@ -230,6 +237,8 @@ function vHome(){
   if(b) b.querySelector("#exp").onclick = () => { view = {name:"export"}; render(); };
 }
 
+function pracDone(){ const p = DATA.packets.CAL; return !!(p && S.packets.CAL && p.items.every(it => itemDone("CAL", it))); }
+const codeLabel = c => c === "CAL" ? "Practice" : c;
 function openPacket(c){
   if(S.finished){ S.finished = null; save(); }
   if(!S.order.includes(c)){ S.order.push(c); pstate(c); save(); }
@@ -245,7 +254,7 @@ function vItem(){
   const app = document.getElementById("app");
   app.innerHTML = "";
   // header with progress dots
-  const head = $(`<div><div class="row" style="justify-content:space-between"><div><span class="pill" style="background:var(--slatebg);color:var(--slate)">${esc(code)}</span></div><span class="muted">Sentence ${i+1} of ${p.items.length}</span></div><div class="dots"></div></div>`);
+  const head = $(`<div><div class="row" style="justify-content:space-between"><div><span class="pill" style="background:var(--slatebg);color:var(--slate)">${esc(codeLabel(code))}</span></div><span class="muted">Sentence ${i+1} of ${p.items.length}</span></div><div class="dots"></div></div>`);
   const dots = head.querySelector(".dots");
   p.items.forEach((x, k) => { const d = $(`<div class="dot ${itemDone(code,x)?"done":""} ${k===i?"cur":""}">${k+1}</div>`); d.onclick = () => { const s2 = istate(code, x.uid); view = {name:"item", code, i:k, step:firstStep(x, s2)}; render(); }; dots.append(d); });
   app.append(head);
@@ -261,10 +270,10 @@ function vItem(){
 
 function srcCard(it, label){
   const terms = it.terms.length ? `<div class="terms">${it.terms.map(t => `<span class="term">${esc(t.de)}${t.en?` → <b>${esc(t.en)}</b>`:""}</span>`).join("")}</div>` : "";
-  return `${it.ctx.length ? `<div class="lbl">WHAT THE LECTURER SAID JUST BEFORE <span style="font-weight:normal">(context only – do not translate)</span></div><div class="ctx">… ${it.ctx.map(esc).join(" ")}</div>` : ""}
+  return `${it.ctx.length ? `<div class="lbl">THE SENTENCE BEFORE <span style="font-weight:normal">(context only – do not translate)</span></div><div class="ctx">… ${esc(it.ctx[it.ctx.length-1])}</div>` : ""}
     <div class="card" style="background:var(--tint);border-color:var(--tint);margin-top:6px">
     <div class="lbl">${label}</div>
-    <div class="de">${esc(it.de)}</div>${terms ? `<div class="lbl" style="margin-top:12px">TERMS FROM THE LECTURE SLIDES <span style="font-weight:normal">(use these English terms)</span></div>${terms}` : ""}</div>`;
+    <div class="de">${esc(it.de)}</div>${terms ? `<div class="lbl" style="margin-top:12px">KEY TERMS <span style="font-weight:normal">(use these English terms)</span></div>${terms}` : ""}</div>`;
 }
 
 function stepTranslate(app, code, it, st){
@@ -272,7 +281,7 @@ function stepTranslate(app, code, it, st){
   const both = it.mode.includes("j");
   app.append($(`<div>
     ${srcCard(it, "TRANSLATE THIS SENTENCE")}
-    <label for="ta" class="muted">${it.draft ? "A computer draft is already in the box. <b>Correct it</b> until it is good, complete English that a lecturer could say." : "Write a <b>good, complete English translation</b> of the sentence in the box."}${it.terms.length ? " Use the slide terms shown above." : ""}</label>
+    <label for="ta" class="muted">${it.draft ? "A computer draft is already in the box. <b>Correct it</b> until it is good, complete English that a lecturer could say." : "Write a <b>good, complete English translation</b> of the sentence in the box."}${it.terms.length ? " Use the English key terms shown above." : ""}</label>
     <textarea id="ta" style="margin-top:6px" spellcheck="true" lang="en">${esc(st.t.text)}</textarea>
     <div class="check"><input type="checkbox" id="unc" ${st.unclear?"checked":""}><label for="unc">The <b>German</b> is unclear, incomplete or misspelled</label></div>
     <div id="uncBox" class="${st.unclear?"":"hide"}"><input type="text" id="uncNote" placeholder="Optional: what is wrong with the German?" value="${esc(st.unclearNote||"")}"></div>
@@ -356,7 +365,7 @@ function judgeSide(it, st, side){
   };
   const tt = box.querySelector(".tterms");
   if(it.terms.length){
-    tt.append($(`<div class="muted" style="font-size:12px;margin-top:10px">SLIDE TERMS IN TRANSLATION ${side}</div>`));
+    tt.append($(`<div class="muted" style="font-size:12px;margin-top:10px">KEY TERMS IN TRANSLATION ${side}</div>`));
     for(const t of it.terms){
       const row = $(`<div class="tq"><span class="nm">${esc(t.de)}${t.en?` <span class="muted" style="font-weight:normal">(${esc(t.en)})</span>`:""}</span><span class="seg">${TERMV.map(([v,l]) => `<button data-v="${v}" class="${J.terms[t.de]===v?"on":""}">${l}</button>`).join("")}</span></div>`);
       row.querySelectorAll("button").forEach(bt => bt.onclick = () => { J.terms[t.de] = (J.terms[t.de]===bt.dataset.v) ? undefined : bt.dataset.v; save(); row.querySelectorAll("button").forEach(x => x.classList.toggle("on", J.terms[t.de]===x.dataset.v)); });
@@ -377,7 +386,7 @@ function next(){
   const p = DATA.packets[view.code];
   let k = p.items.findIndex((it, idx) => idx > view.i && !itemDone(view.code, it));
   if(k < 0) k = p.items.findIndex(it => !itemDone(view.code, it));
-  if(k < 0){ toast("Packet finished – thank you!"); view = {name:"home"}; render(); return; }
+  if(k < 0){ view = {name: view.code === "CAL" ? "home" : "pdone", code: view.code}; if(view.name === "home") toast("Practice done – now type the code from your slip"); render(); return; }
   const it = p.items[k]; view = {name:"item", code:view.code, i:k, step:firstStep(it, istate(view.code, it.uid))}; render();
 }
 
@@ -403,7 +412,7 @@ function buildExport(){
   }
   return {app: APP, version: VERSION, data_version: DATA.version, annotator: S.annot, pair: S.pair, consent: S.consent || "none", consent_at: S.consentAt || null, exported: now(), packets};
 }
-function exportName(){ return `S2S_${S.order.join("+")}_${S.annot}.json`.replace(/[^A-Za-z0-9_+.-]/g, ""); }
+function exportName(){ return `S2S_${S.order.map(codeLabel).join("+")}_${S.annot}.json`.replace(/[^A-Za-z0-9_+.-]/g, ""); }
 
 function vExport(){
   const app = document.getElementById("app");
@@ -414,7 +423,7 @@ function vExport(){
     <p>You finished <b>${done} of ${total}</b> sentences. Thank you!</p>
     <div class="card">
       <h2 style="margin-top:0">1 · Check your choice</h2>
-      <div>Research use of my anonymous work: <b>${S.consent==="yes"?"Yes":"No, class work only"}</b> <button class="btn ghost" id="chg2" style="min-height:0;padding:0 4px">change</button></div>
+      <div>Research use of my work: <b>${S.consent==="yes"?"Yes":"No, class work only"}</b> <button class="btn ghost" id="chg2" style="min-height:0;padding:0 4px">change</button></div>
       <div class="muted" style="margin-top:6px">Either way, please send the file – it is also your class work.</div>
     </div>
     <div class="card">
@@ -430,6 +439,12 @@ function vExport(){
       <li>Upload the file. iPhone/iPad: <b>Browse → Downloads</b>. Android: <b>Downloads</b>. Laptop: your Downloads folder.</li>
       <li>In OLAT, press the <b>final submit</b> button (“Abgabe”). Only then can the lecturer see your file.</li>
       <li>Download did not work? Tap <b>Copy results</b>, then in OLAT create a document, paste, and submit.</li></ol>
+    </div>
+    <div class="card hide" id="next" style="border-color:var(--green);border-width:2px">
+      <h2 style="margin-top:0">4 · What next?</h2>
+      <div class="check"><input type="checkbox" id="upl"><label for="upl">I have <b>uploaded the file to OLAT</b> and pressed the final submit button.</label></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="fin" style="flex:1">Finish &amp; close</button><button class="btn sec" id="nxt" style="flex:1">Do one more slip</button></div>
+      <div class="muted" style="margin-top:8px">“Do one more slip”: after that packet, come back here and send the file again – the new file contains everything.</div>
     </div>
     <button class="btn ghost" id="back">← Back to my packets</button>
   </div>`));
@@ -450,8 +465,54 @@ function vExport(){
   };
   document.getElementById("back").onclick = () => { view = {name:"home"}; render(); };
   bar(null);
-  function showDone(){ const b = bar(`<button class="btn" id="fin">I have uploaded it to OLAT ✓</button>`); b.querySelector("#fin").onclick = () => { view = {name:"done"}; render(); }; }
+  function showDone(){
+    const box = document.getElementById("next");
+    box.classList.remove("hide");
+    box.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+  document.getElementById("upl").checked = !!S.uploaded;
+  document.getElementById("fin").disabled = !S.uploaded;
+  document.getElementById("upl").onchange = e => { S.uploaded = e.target.checked ? now() : null; save(); document.getElementById("fin").disabled = !e.target.checked; };
+  document.getElementById("fin").onclick = () => { if(S.uploaded){ view = {name:"done"}; render(); } };
+  document.getElementById("nxt").onclick = () => { S.finished = null; S.uploaded = null; save(); view = {name:"home"}; render(); setTimeout(() => { const c = document.getElementById("code"); if(c) c.focus(); }, 50); };
   if(S.finished) showDone();
+}
+
+function openByCode(inputId, msgId){
+  const c = normCode(document.getElementById(inputId).value), m = document.getElementById(msgId);
+  if(!c){ m.innerHTML = `<div class="err">Type the code from your paper slip.</div>`; return; }
+  if(!DATA.packets[c]){ m.innerHTML = `<div class="err">Unknown code “${esc(c)}”. Check your slip – it looks like H7-03.</div>`; return; }
+  openPacket(c);
+}
+
+function vPacketDone(){
+  bar(null);
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  const [d, n] = packetProgress(view.code);
+  app.append($(`<div>
+    <div style="text-align:center;padding-top:16px">
+      <div style="width:72px;height:72px;border-radius:50%;background:var(--greenbg);color:var(--green);font-size:40px;line-height:72px;margin:0 auto">✓</div>
+      <h1 style="margin-top:12px">Packet ${esc(view.code)} finished!</h1>
+      <p class="muted">${d} of ${n} sentences done. Your work is saved on this device.</p>
+    </div>
+    <div class="card">
+      <b>Time for another one?</b>
+      <div class="muted" style="margin:4px 0 10px">Take the next slip from the pile and type its code.</div>
+      <div class="row" style="flex-wrap:nowrap"><input id="code2" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. H7-03"><button class="btn" id="open2">Open</button></div>
+      <div id="cmsg2"></div>
+    </div>
+    <div class="card">
+      <b>Finished for today?</b>
+      <div class="muted" style="margin:4px 0 10px">Send your results once, at the very end – they include all your packets.</div>
+      <button class="btn sec" id="send">Send my results</button>
+    </div>
+    <button class="btn ghost" id="mine">← Back to my packets</button>
+  </div>`));
+  document.getElementById("mine").onclick = () => { view = {name:"home"}; render(); };
+  document.getElementById("open2").onclick = () => openByCode("code2", "cmsg2");
+  document.getElementById("code2").onkeydown = e => { if(e.key === "Enter") openByCode("code2", "cmsg2"); };
+  document.getElementById("send").onclick = () => { view = {name:"export"}; render(); };
 }
 
 function vDone(){
